@@ -1,0 +1,294 @@
+.root {
+  min-height: 100vh;
+  background: #0b1628;
+  color: #f0e6c8;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  background: linear-gradient(180deg, #09111f 0%, #060e1a 100%);
+  border-bottom: 1px solid rgba(201,168,76,0.15);
+}
+
+.logoRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.logoText {
+  font-size: 18px;
+  font-weight: 700;
+  color: #c9a84c;
+}
+
+.backBtn {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(201,168,76,0.2);
+  color: rgba(240,230,200,0.8);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.backBtn:hover {
+  background: rgba(201,168,76,0.12);
+  border-color: #c9a84c;
+  color: #c9a84c;
+}
+
+.container {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 20px 60px;
+  flex: 1;
+}
+
+.headerCard {
+  background: linear-gradient(145deg, #0f2044 0%, #0a1830 100%);
+  border: 1px solid rgba(201,168,76,0.18);
+  border-radius: 20px;
+  padding: 32px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+}
+
+.badge {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 700;
+  color: #c9a84c;
+  background: rgba(201,168,76,0.12);
+  border: 1px solid rgba(201,168,76,0.25);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #f0e6c8;
+  margin: 12px 0 6px;
+}
+
+.sub {
+  font-size: 14px;
+  color: rgba(240,230,200,0.5);
+  margin: 0;
+  max-width: 540px;
+  line-height: 1.5;
+}
+
+.overallProgress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(201,168,76,0.15);
+  border-radius: 16px;
+  padding: 18px 24px;
+  min-width: 180px;
+}
+.progressCircle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.progressVal {
+  font-size: 32px;
+  font-weight: 800;
+  color: #c9a84c;
+  line-height: 1;
+}
+.progressLbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(240,230,200,0.4);
+  margin-top: 4px;
+}
+.progressMeta {
+  font-size: 12px;
+  color: rgba(240,230,200,0.6);
+}
+.progressMeta strong { color: #f0e6c8; }
+
+.phaseList {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.phaseCard {
+  background: linear-gradient(145deg, #0f2044 0%, #0a1830 100%);
+  border: 1px solid rgba(201,168,76,0.14);
+  border-radius: 18px;
+  padding: 24px 28px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.3);
+}
+
+.phaseHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.phaseNumWrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(201,168,76,0.12);
+  border: 1.5px solid rgba(201,168,76,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.phaseNum {
+  font-size: 20px;
+  font-weight: 800;
+  color: #c9a84c;
+}
+
+.phaseInfo {
+  flex: 1;
+  min-width: 240px;
+}
+
+.phaseBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.phaseTag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #c9a84c;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.phaseTopic {
+  font-size: 11.5px;
+  color: rgba(240,230,200,0.5);
+}
+.scorePill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+.scoreGreen  { background: rgba(34,197,94,0.15); color: #22c55e; }
+.scoreYellow { background: rgba(245,158,11,0.15); color: #f59e0b; }
+.scoreRed    { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+.phaseTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f0e6c8;
+  margin: 0 0 4px;
+}
+.phaseDesc {
+  font-size: 13px;
+  color: rgba(240,230,200,0.45);
+  margin: 0;
+}
+
+.drillBtn {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(201,168,76,0.25);
+  background: rgba(201,168,76,0.1);
+  color: #c9a84c;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+.drillBtn:hover {
+  background: rgba(201,168,76,0.2);
+  border-color: #c9a84c;
+  transform: translateY(-1px);
+}
+
+.phaseProgressBarTrack {
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.phaseProgressBar {
+  height: 100%;
+  background: #c9a84c;
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+
+.milestoneGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.milestoneItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(201,168,76,0.1);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.milestoneItem:hover {
+  background: rgba(201,168,76,0.05);
+  border-color: rgba(201,168,76,0.25);
+}
+.milestoneDone {
+  background: rgba(34,197,94,0.05);
+  border-color: rgba(34,197,94,0.2);
+}
+.milestoneDone .milestoneText {
+  text-decoration: line-through;
+  color: rgba(240,230,200,0.4);
+}
+
+.checkbox {
+  accent-color: #c9a84c;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.milestoneText {
+  font-size: 12.5px;
+  color: rgba(240,230,200,0.8);
+  user-select: none;
+}
+
