@@ -42,7 +42,7 @@ export default function AllFeedback() {
               </linearGradient>
             </defs>
           </svg>
-          <span className={styles.logoText}>PrepAI Feedback History</span>
+          <span className={styles.logoText}>PrepAI</span>
         </div>
 
         <button
@@ -50,7 +50,7 @@ export default function AllFeedback() {
           onClick={() => navigate("dashboard")}
           type="button"
         >
-          ← Return to Dashboard
+          ← Dashboard
         </button>
       </header>
 
@@ -135,7 +135,7 @@ export default function AllFeedback() {
                       >
                         {sess.score}%
                       </span>
-                      <div>
+                      <div className={styles.topicMeta}>
                         <div className={styles.topicRow}>
                           <span className={styles.sessionTopic}>{sess.topic}</span>
                           <span className={styles.difficultyTag}>

@@ -4,9 +4,56 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+html, body, #root {
+  width: 100%;
+  min-height: 100%;
+  min-height: 100dvh;
+  background: #0b1628;
+  color: #f0e6c8;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Custom modern scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(11, 22, 40, 0.9);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 168, 76, 0.25);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 168, 76, 0.45);
+}
+
+/* Buttons and interactive touch elements minimum accessibility */
+button, a, select, textarea {
+  font-family: inherit;
+  font-size: 100%;
+  touch-action: manipulation;
+}
+
+/* Crucial: Form inputs must have font-size >= 16px to prevent iOS Safari auto-zoom */
+input, textarea, select {
+  font-family: inherit;
+  font-size: 16px;
+}
+
+/* Accessible focus ring style */
+:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
 }

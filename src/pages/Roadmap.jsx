@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
+import { api } from "../api";
 import styles from "./Roadmap.module.css";
 
 const ROADMAP_PHASES = [
@@ -76,33 +77,53 @@ const ROADMAP_PHASES = [
 ];
 
 export default function Roadmap() {
-  const { topicScores, navigate } = useApp();
+  const { topicScores, navigate, user } = useApp();
+  const storageKey = user?.id ? `prepai_completed_milestones_${user.id}` : null;
 
-  // Load completed milestones from localStorage (starts clean at 0)
+  // Load completed milestones scoped to the signed-in user
   const [completedMilestones, setCompletedMilestones] = useState(() => {
+    if (!storageKey) return [];
     try {
-      const stored = localStorage.getItem("prepai_completed_milestones");
+      const stored = localStorage.getItem(storageKey);
       return stored ? JSON.parse(stored) : [];
     } catch {
       return [];
     }
   });
 
+  // Sync with SQLite database if online
   useEffect(() => {
+    let cancelled = false;
+    async function loadDbMilestones() {
+      if (user?.id) {
+        const res = await api.getMilestones(user.id);
+        if (!cancelled && res && res.success && Array.isArray(res.milestones)) {
+          setCompletedMilestones(res.milestones);
+        }
+      }
+    }
+    loadDbMilestones();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!storageKey) return;
     try {
-      localStorage.setItem(
-        "prepai_completed_milestones",
-        JSON.stringify(completedMilestones)
-      );
+      localStorage.setItem(storageKey, JSON.stringify(completedMilestones));
     } catch (e) {
       console.error(e);
     }
-  }, [completedMilestones]);
+  }, [completedMilestones, storageKey]);
 
-  const toggleMilestone = (id) => {
+  const toggleMilestone = async (id) => {
     setCompletedMilestones((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+    if (user?.id) {
+      await api.toggleMilestone(user.id, id);
+    }
   };
 
   const totalMilestones = ROADMAP_PHASES.reduce(
@@ -136,7 +157,7 @@ export default function Roadmap() {
               </linearGradient>
             </defs>
           </svg>
-          <span className={styles.logoText}>PrepAI Roadmap</span>
+          <span className={styles.logoText}>PrepAI</span>
         </div>
 
         <button
@@ -144,7 +165,7 @@ export default function Roadmap() {
           onClick={() => navigate("dashboard")}
           type="button"
         >
-          ← Return to Dashboard
+          ← Dashboard
         </button>
       </header>
 
@@ -237,12 +258,11 @@ export default function Roadmap() {
                   {phase.milestones.map((m) => {
                     const isChecked = completedMilestones.includes(m.id);
                     return (
-                      <div
+                      <label
                         key={m.id}
                         className={`${styles.milestoneItem} ${
                           isChecked ? styles.milestoneDone : ""
                         }`}
-                        onClick={() => toggleMilestone(m.id)}
                       >
                         <input
                           type="checkbox"
@@ -251,7 +271,7 @@ export default function Roadmap() {
                           className={styles.checkbox}
                         />
                         <span className={styles.milestoneText}>{m.text}</span>
-                      </div>
+                      </label>
                     );
                   })}
                 </div>

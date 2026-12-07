@@ -3,92 +3,112 @@ import { useApp } from "../context/AppContext";
 import styles from "./Login.module.css";
 
 export default function Login() {
-  const { login } = useApp();
+  const { login, register, loginAsGuest } = useApp();
   const [isSignUp, setIsSignUp] = useState(false);
   const [form, setForm] = useState({
-    name: "Akshay",
-    email: "akshay@prepai.dev",
-    password: "password123",
+    name: "",
+    email: "",
+    password: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused] = useState({ name: false, email: false, password: false });
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
 
-  const handleChange = (e) =>
+  const handleChange = (e) => {
+    setErrorMessage("");
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  };
 
   const handleFocus = (field) => setFocused((f) => ({ ...f, [field]: true }));
   const handleBlur = (field) => setFocused((f) => ({ ...f, [field]: false }));
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!form.email || !form.password) return;
-    setLoading(true);
+  const switchMode = (signUpMode) => {
+    setIsSignUp(signUpMode);
+    setErrorMessage("");
     setInfoMessage("");
-    setTimeout(() => {
-      setLoading(false);
-      login({
-        name: form.name || form.email.split("@")[0] || "Akshay",
-        email: form.email,
-        role: "Software Engineer",
-        targetCompany: "Top Tech",
-        experience: "2+ Years",
-      });
-    }, 700);
   };
 
-  const handleGoogleLogin = () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage("");
+    setInfoMessage("");
+
+    const cleanEmail = form.email.trim();
+    const cleanName = form.name.trim();
+
+    if (!cleanEmail || !form.password) {
+      setErrorMessage("Please enter your email and password.");
+      return;
+    }
+
+    if (isSignUp && !cleanName) {
+      setErrorMessage("Please enter your full name to create an account.");
+      return;
+    }
+
+    if (form.password.length < 6) {
+      setErrorMessage("Password must be at least 6 characters long.");
+      return;
+    }
+
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const result = isSignUp
+        ? await register({
+            name: cleanName,
+            email: cleanEmail,
+            password: form.password,
+          })
+        : await login({
+            email: cleanEmail,
+            password: form.password,
+          });
+
+      if (!result?.success) {
+        setErrorMessage(result?.error || "Authentication failed. Please try again.");
+      }
+    } finally {
       setLoading(false);
-      login({
-        name: "Akshay Sharma",
-        email: "akshay.sharma@gmail.com",
-        role: "Full Stack Engineer",
-        targetCompany: "Google",
-        experience: "2+ Years",
-        provider: "Google",
-      });
-    }, 500);
+    }
   };
 
-  const handleLinkedInLogin = () => {
+  const handleGuestLogin = async () => {
+    setErrorMessage("");
+    setInfoMessage("");
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const result = await loginAsGuest();
+      if (!result?.success) {
+        setErrorMessage("Could not start a guest session. Please try again.");
+      }
+    } finally {
       setLoading(false);
-      login({
-        name: "Akshay Sharma",
-        email: "akshay.sharma@linkedin.com",
-        role: "Software Development Engineer",
-        targetCompany: "Microsoft",
-        experience: "2+ Years",
-        provider: "LinkedIn",
-      });
-    }, 500);
+    }
   };
 
   const handleForgotPassword = (e) => {
     e.preventDefault();
-    if (!form.email) {
-      setInfoMessage("Please enter your email above first.");
+    setErrorMessage("");
+    if (!form.email.trim()) {
+      setErrorMessage("Enter your email address above first.");
     } else {
-      setInfoMessage(`Password reset link sent to ${form.email}!`);
+      setInfoMessage(`If an account exists for ${form.email.trim()}, reset instructions have been queued.`);
     }
-    setTimeout(() => setInfoMessage(""), 5000);
   };
 
   return (
     <div className={styles.root}>
-      {/* Animated background orbs */}
-      <div className={styles.orb1} />
-      <div className={styles.orb2} />
-      <div className={styles.orb3} />
-
-      {/* Floating particles */}
-      {Array.from({ length: 12 }).map((_, i) => (
-        <span key={i} className={`${styles.particle} ${styles[`p${i + 1}`]}`} />
-      ))}
+      {/* Fixed ambient background layer so orbs/particles never trigger scrollbars */}
+      <div className={styles.bgLayer} aria-hidden="true">
+        <div className={styles.orb1} />
+        <div className={styles.orb2} />
+        <div className={styles.orb3} />
+        {Array.from({ length: 12 }).map((_, i) => (
+          <span key={i} className={`${styles.particle} ${styles[`p${i + 1}`]}`} />
+        ))}
+      </div>
 
       <div className={styles.card}>
         {/* Left panel */}
@@ -142,9 +162,9 @@ export default function Login() {
 
             <div className={styles.stats}>
               {[
-                { val: "50K+", label: "Interviews" },
-                { val: "92%", label: "Success Rate" },
-                { val: "4.9★", label: "Rating" },
+                { val: "5 Tracks", label: "Core Topics" },
+                { val: "3 Levels", label: "Difficulty" },
+                { val: "100%", label: "Deterministic" },
               ].map(({ val, label }) => (
                 <div key={label} className={styles.stat}>
                   <span className={styles.statVal}>{val}</span>
@@ -158,61 +178,44 @@ export default function Login() {
         {/* Right panel — form */}
         <div className={styles.formSide}>
           <div className={styles.formBox}>
+            {/* Mode Switcher Tabs */}
+            <div className={styles.modeTabs} role="tablist" aria-label="Authentication mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isSignUp}
+                className={`${styles.modeTab} ${!isSignUp ? styles.modeTabActive : ""}`}
+                onClick={() => switchMode(false)}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isSignUp}
+                className={`${styles.modeTab} ${isSignUp ? styles.modeTabActive : ""}`}
+                onClick={() => switchMode(true)}
+              >
+                Create Account
+              </button>
+            </div>
+
             <div className={styles.formHeader}>
               <h2 className={styles.formTitle}>
-                {isSignUp ? "Create an account" : "Welcome back"}
+                {isSignUp ? "Create your account" : "Welcome back"}
               </h2>
               <p className={styles.formSub}>
                 {isSignUp
-                  ? "Sign up to begin your AI interview training"
-                  : "Sign in to continue your placement journey"}
+                  ? "Start fresh with your own isolated interview tracker"
+                  : "Sign in with your email and password to resume"}
               </p>
             </div>
 
-            {/* Social buttons */}
-            <div className={styles.socialRow}>
-              <button
-                className={styles.socialBtn}
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={loading}
-              >
-                <svg width="18" height="18" viewBox="0 0 18 18">
-                  <path
-                    d="M16.51 7.64H9v2.87h4.26c-.19 1.03-.77 1.9-1.64 2.48v2.06h2.66c1.55-1.43 2.45-3.54 2.45-6.04 0-.46-.04-.91-.12-1.37z"
-                    fill="#4285F4"
-                  />
-                  <path
-                    d="M9 17c2.16 0 3.97-.72 5.29-1.94l-2.66-2.06c-.72.48-1.64.77-2.63.77-2.02 0-3.73-1.36-4.34-3.2H1.9v2.08A8 8 0 0 0 9 17z"
-                    fill="#34A853"
-                  />
-                  <path
-                    d="M4.66 10.57A4.82 4.82 0 0 1 4.41 9c0-.55.09-1.08.25-1.57V5.35H1.9A8 8 0 0 0 1 9c0 1.29.31 2.51.9 3.65l2.76-2.08z"
-                    fill="#FBBC05"
-                  />
-                  <path
-                    d="M9 3.58c1.14 0 2.16.39 2.96 1.16l2.22-2.22A8 8 0 0 0 9 1 8 8 0 0 0 1.9 5.35l2.76 2.08C5.27 5.69 6.98 3.58 9 3.58z"
-                    fill="#EA4335"
-                  />
-                </svg>
-                Continue with Google
-              </button>
-              <button
-                className={styles.socialBtn}
-                type="button"
-                onClick={handleLinkedInLogin}
-                disabled={loading}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="#0A66C2">
-                  <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-                </svg>
-                Continue with LinkedIn
-              </button>
-            </div>
-
-            <div className={styles.divider}>
-              <span>or {isSignUp ? "sign up" : "sign in"} with email</span>
-            </div>
+            {errorMessage && (
+              <div className={styles.errorBanner} role="alert">
+                {errorMessage}
+              </div>
+            )}
 
             {infoMessage && (
               <div className={styles.infoBanner}>
@@ -221,7 +224,6 @@ export default function Login() {
             )}
 
             <form className={styles.form} onSubmit={handleSubmit}>
-              {/* Name field if sign up */}
               {isSignUp && (
                 <div
                   className={`${styles.field} ${
@@ -248,19 +250,19 @@ export default function Login() {
                       id="name"
                       name="name"
                       type="text"
-                      placeholder="Akshay Sharma"
+                      placeholder="Enter your full name"
                       value={form.name}
                       onChange={handleChange}
                       onFocus={() => handleFocus("name")}
                       onBlur={() => handleBlur("name")}
                       className={styles.input}
                       required={isSignUp}
+                      autoComplete="name"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Email */}
               <div
                 className={`${styles.field} ${
                   focused.email || form.email ? styles.active : ""
@@ -298,7 +300,6 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Password */}
               <div
                 className={`${styles.field} ${
                   focused.password || form.password ? styles.active : ""
@@ -335,20 +336,21 @@ export default function Login() {
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
+                    placeholder={isSignUp ? "Min. 6 characters" : "Enter your password"}
                     value={form.password}
                     onChange={handleChange}
                     onFocus={() => handleFocus("password")}
                     onBlur={() => handleBlur("password")}
                     className={styles.input}
                     required
-                    autoComplete="current-password"
+                    minLength={6}
+                    autoComplete={isSignUp ? "new-password" : "current-password"}
                   />
                   <button
                     type="button"
                     className={styles.eyeBtn}
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label="Toggle password"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -384,15 +386,26 @@ export default function Login() {
               </button>
             </form>
 
+            <div className={styles.divider}>
+              <span>or quick access</span>
+            </div>
+
+            <button
+              className={styles.socialBtn}
+              type="button"
+              onClick={handleGuestLogin}
+              disabled={loading}
+            >
+              <span>👤</span>
+              Continue as Guest (New Empty Profile)
+            </button>
+
             <p className={styles.signupPrompt}>
               {isSignUp ? "Already have an account? " : "New to PrepAI? "}
               <button
                 type="button"
                 className={styles.signupLink}
-                onClick={() => {
-                  setIsSignUp(!isSignUp);
-                  setInfoMessage("");
-                }}
+                onClick={() => switchMode(!isSignUp)}
               >
                 {isSignUp ? "Sign In instead →" : "Create a free account →"}
               </button>

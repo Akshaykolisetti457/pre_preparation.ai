@@ -14,35 +14,39 @@ export default function Profile() {
   } = useApp();
 
   const [form, setForm] = useState({
-    name: user?.name || "Akshay",
-    email: user?.email || "akshay@prepai.dev",
+    name: user?.name || "",
+    email: user?.email || "",
     role: user?.role || "Software Engineer",
     targetCompany: user?.targetCompany || "Top Tech",
     experience: user?.experience || "Placement Preparation",
   });
 
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState({ text: "", type: "success" });
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    updateUser(form);
-    setMessage("Profile details saved successfully!");
-    setTimeout(() => setMessage(""), 3500);
+    const res = await updateUser(form);
+    if (res?.success === false) {
+      setMessage({ text: res.error || "Failed to save profile details.", type: "error" });
+    } else {
+      setMessage({ text: "Profile details saved successfully!", type: "success" });
+    }
+    setTimeout(() => setMessage({ text: "", type: "success" }), 3500);
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = async () => {
     if (
       window.confirm(
         "Are you sure you want to clear your interview practice history? This will reset all your stats to 0."
       )
     ) {
-      clearSessions();
-      setMessage("Interview history cleared. All metrics reset to 0.");
-      setTimeout(() => setMessage(""), 3500);
+      await clearSessions();
+      setMessage({ text: "Interview history cleared. All metrics reset to 0.", type: "success" });
+      setTimeout(() => setMessage({ text: "", type: "success" }), 3500);
     }
   };
 
@@ -75,7 +79,7 @@ export default function Profile() {
               </linearGradient>
             </defs>
           </svg>
-          <span className={styles.logoText}>PrepAI Profile & Goals</span>
+          <span className={styles.logoText}>PrepAI</span>
         </div>
 
         <button
@@ -83,7 +87,7 @@ export default function Profile() {
           onClick={() => navigate("dashboard")}
           type="button"
         >
-          ← Return to Dashboard
+          ← Dashboard
         </button>
       </header>
 
@@ -91,11 +95,13 @@ export default function Profile() {
         {/* Profile Card Header */}
         <div className={styles.userBanner}>
           <div className={styles.avatarLarge}>
-            {(form.name || "A").charAt(0).toUpperCase()}
+            {(form.name || "C").charAt(0).toUpperCase()}
           </div>
           <div className={styles.bannerInfo}>
-            <span className={styles.badge}>Candidate Profile</span>
-            <h1 className={styles.bannerName}>{form.name}</h1>
+            <span className={styles.badge}>
+              {user?.isGuest ? "Guest Candidate Profile" : "Candidate Profile"}
+            </span>
+            <h1 className={styles.bannerName}>{form.name || "Candidate"}</h1>
             <p className={styles.bannerSub}>
               {form.role} · Targeting: {form.targetCompany}
             </p>
@@ -109,7 +115,15 @@ export default function Profile() {
           </button>
         </div>
 
-        {message && <div className={styles.alertBanner}>{message}</div>}
+        {message.text && (
+          <div
+            className={
+              message.type === "error" ? styles.alertError : styles.alertBanner
+            }
+          >
+            {message.text}
+          </div>
+        )}
 
         <div className={styles.gridRow}>
           {/* Left: Edit Profile Form */}

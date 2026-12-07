@@ -1,19 +1,29 @@
 .root {
   min-height: 100vh;
+  min-height: 100dvh;
   background: #0b1628;
   color: #f0e6c8;
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  overflow-x: hidden;
 }
 
 .topBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 32px;
-  background: linear-gradient(180deg, #09111f 0%, #060e1a 100%);
+  padding: 14px 28px;
+  background: rgba(9, 17, 31, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(201,168,76,0.15);
+  gap: 12px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 40;
 }
 
 .logoRow {
@@ -34,12 +44,15 @@
   border: 1px solid rgba(201,168,76,0.2);
   color: rgba(240,230,200,0.8);
   padding: 8px 16px;
+  min-height: 38px;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
+  display: flex;
+  align-items: center;
 }
 .backBtn:hover {
   background: rgba(201,168,76,0.12);
@@ -51,30 +64,32 @@
   max-width: 960px;
   width: 100%;
   margin: 0 auto;
-  padding: 32px 20px 60px;
+  padding: 28px 18px 50px;
   flex: 1;
+  box-sizing: border-box;
 }
 
 .userBanner {
   background: linear-gradient(145deg, #0f2044 0%, #0a1830 100%);
   border: 1px solid rgba(201,168,76,0.18);
   border-radius: 20px;
-  padding: 28px 32px;
-  margin-bottom: 24px;
+  padding: 26px 30px;
+  margin-bottom: 22px;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
   flex-wrap: wrap;
   box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  box-sizing: border-box;
 }
 
 .avatarLarge {
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   background: linear-gradient(135deg, #c9a84c, #8b6914);
   color: #0b1628;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -85,7 +100,7 @@
 
 .bannerInfo {
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
 }
 .badge {
   font-size: 11px;
@@ -93,17 +108,20 @@
   letter-spacing: 1px;
   font-weight: 700;
   color: #c9a84c;
+  display: inline-block;
 }
 .bannerName {
-  font-size: 24px;
+  font-size: clamp(20px, 3vw, 24px);
   font-weight: 800;
   color: #f0e6c8;
-  margin: 4px 0;
+  margin: 3px 0;
+  line-height: 1.25;
 }
 .bannerSub {
-  font-size: 13.5px;
+  font-size: 13px;
   color: rgba(240,230,200,0.5);
   margin: 0;
+  line-height: 1.4;
 }
 
 .logoutBtn {
@@ -111,12 +129,16 @@
   border: 1px solid rgba(239,68,68,0.25);
   color: #ef4444;
   padding: 8px 18px;
+  min-height: 38px;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .logoutBtn:hover {
   background: rgba(239,68,68,0.2);
@@ -126,9 +148,21 @@
   background: rgba(34,197,94,0.12);
   border: 1px solid rgba(34,197,94,0.3);
   color: #86efac;
-  padding: 12px 18px;
+  padding: 12px 16px;
   border-radius: 10px;
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.alertError {
+  background: rgba(239,68,68,0.12);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: #fca5a5;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 600;
   margin-bottom: 20px;
   text-align: center;
@@ -137,22 +171,20 @@
 .gridRow {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
-  gap: 20px;
-}
-@media (max-width: 780px) {
-  .gridRow { grid-template-columns: 1fr; }
+  gap: 18px;
 }
 
 .card {
   background: linear-gradient(145deg, #0f2044 0%, #0a1830 100%);
   border: 1px solid rgba(201,168,76,0.14);
   border-radius: 18px;
-  padding: 26px 28px;
+  padding: 24px 26px;
   box-shadow: 0 8px 28px rgba(0,0,0,0.3);
+  box-sizing: border-box;
 }
 
 .cardTitle {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: #f0e6c8;
   margin: 0 0 4px;
@@ -160,13 +192,14 @@
 .cardSub {
   font-size: 12.5px;
   color: rgba(240,230,200,0.45);
-  margin: 0 0 20px;
+  margin: 0 0 18px;
+  line-height: 1.45;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .field {
@@ -175,7 +208,7 @@
   gap: 6px;
 }
 .label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: rgba(240,230,200,0.7);
 }
@@ -186,8 +219,9 @@
   border: 1.5px solid rgba(201,168,76,0.18);
   border-radius: 10px;
   padding: 11px 14px;
+  min-height: 44px;
   color: #f0e6c8;
-  font-size: 13.5px;
+  font-size: 16px; /* Prevent iOS Safari auto zoom */
   font-family: inherit;
   outline: none;
   transition: all 0.2s;
@@ -200,6 +234,7 @@
 
 .saveBtn {
   padding: 13px;
+  min-height: 46px;
   border-radius: 10px;
   border: none;
   background: linear-gradient(135deg, #c9a84c, #a07820);
@@ -211,6 +246,9 @@
   font-family: inherit;
   margin-top: 6px;
   box-shadow: 0 4px 14px rgba(201,168,76,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .saveBtn:hover {
   transform: translateY(-1px);
@@ -220,13 +258,13 @@
 .statsColumn {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .metricsList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 .metricItem {
   display: flex;
@@ -236,23 +274,24 @@
   background: rgba(255,255,255,0.02);
   border-radius: 8px;
   border: 1px solid rgba(201,168,76,0.08);
+  gap: 8px;
 }
 .metricLabel {
-  font-size: 13px;
+  font-size: 12.5px;
   color: rgba(240,230,200,0.65);
 }
 .metricVal {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #f0e6c8;
 }
 .metricValGood {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #22c55e;
 }
 .metricValNeeds {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #ef4444;
 }
@@ -262,30 +301,79 @@
   flex-direction: column;
   gap: 10px;
 }
-.benchmarkBtn, .clearBtn {
-  padding: 11px 16px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  font-family: inherit;
-  text-align: left;
-}
-.benchmarkBtn {
-  background: rgba(201,168,76,0.08);
-  border: 1px solid rgba(201,168,76,0.22);
-  color: #c9a84c;
-}
-.benchmarkBtn:hover {
-  background: rgba(201,168,76,0.16);
-}
 .clearBtn {
   background: rgba(239,68,68,0.08);
   border: 1px solid rgba(239,68,68,0.22);
   color: #ef4444;
+  padding: 12px 16px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .clearBtn:hover {
   background: rgba(239,68,68,0.16);
 }
 
+/* ─── Responsive Media Queries ──────────────────────────────────── */
+@media (max-width: 900px) {
+  .topBar {
+    padding: 12px 16px;
+  }
+  .backBtn {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .container {
+    padding: 18px 16px calc(90px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box;
+  }
+  .userBanner {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+  .gridRow {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .card {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+  .saveBtn {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .clearBtn {
+    min-height: 48px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .userBanner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .bannerName {
+    font-size: 20px;
+  }
+  .bannerSub {
+    font-size: 12px;
+  }
+  .logoutBtn {
+    width: 100%;
+    min-height: 44px;
+  }
+  .metricItem {
+    padding: 12px;
+  }
+}

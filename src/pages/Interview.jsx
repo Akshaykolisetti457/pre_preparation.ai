@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useApp } from "../context/AppContext";
 import {
   TOPICS,
@@ -11,7 +11,7 @@ import {
 import styles from "./Interview.module.css";
 
 export default function Interview() {
-  const { pageProps, navigate, addSession, user } = useApp();
+  const { pageProps, navigate, addSession, user, setInterviewInProgress } = useApp();
 
   // Setup state
   const [selectedTopic, setSelectedTopic] = useState(
@@ -25,6 +25,18 @@ export default function Interview() {
   // Flow stage: 'setup' | 'interview' | 'results'
   const [stage, setStage] = useState("setup");
 
+  // Sync active interview state to prevent accidental tab switches on mobile
+  useEffect(() => {
+    if (stage === "interview") {
+      setInterviewInProgress(true);
+    } else {
+      setInterviewInProgress(false);
+    }
+    return () => {
+      setInterviewInProgress(false);
+    };
+  }, [stage, setInterviewInProgress]);
+
   // Interview execution state
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -33,33 +45,61 @@ export default function Interview() {
   const [isTimerPaused, setIsTimerPaused] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const [speechSupported] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+  );
 
   // Results state
   const [resultsData, setResultsData] = useState(null);
 
   const recognitionRef = useRef(null);
+  const currentIndexRef = useRef(currentIndex);
 
-  // Setup speech recognition
   useEffect(() => {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      setSpeechSupported(true);
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
+
+  const stopSpeechSafely = useCallback(() => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors if recognition already ended
+      }
+    }
+    setIsListening(false);
+  }, []);
+
+  // Setup speech recognition once safely
+  useEffect(() => {
+    if (!speechSupported) return;
+    try {
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return;
+
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
-      recognition.interimResults = true;
+      recognition.interimResults = false;
       recognition.lang = "en-US";
 
       recognition.onresult = (event) => {
-        let transcript = "";
+        let finalTranscript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript + " ";
+          }
         }
-        setAnswers((prev) => ({
-          ...prev,
-          [currentIndex]: (prev[currentIndex] || "") + " " + transcript,
-        }));
+        const trimmed = finalTranscript.trim();
+        if (trimmed) {
+          const idx = currentIndexRef.current;
+          setAnswers((prev) => ({
+            ...prev,
+            [idx]: ((prev[idx] || "") + " " + trimmed).trim(),
+          }));
+        }
       };
 
       recognition.onerror = () => {
@@ -71,29 +111,108 @@ export default function Interview() {
       };
 
       recognitionRef.current = recognition;
-    }
-  }, [currentIndex]);
 
-  // Timer countdown
+      return () => {
+        try {
+          recognition.stop();
+        } catch {
+          // Ignore cleanup stop errors
+        }
+      };
+    } catch (err) {
+      console.warn("Speech recognition unavailable on this device", err);
+    }
+  }, [speechSupported]);
+
+  // Next Question
+  const handleNextQuestion = useCallback(() => {
+    stopSpeechSafely();
+    setCurrentIndex((prevIdx) => {
+      const nextIdx = prevIdx + 1;
+      if (nextIdx < questions.length) {
+        setTimeLeft(questions[nextIdx].timeLimit || 180);
+        setShowHint(false);
+        return nextIdx;
+      }
+      return prevIdx;
+    });
+  }, [questions, stopSpeechSafely]);
+
+  // Finish and compute deterministic score
+  const handleFinishInterview = useCallback(() => {
+    stopSpeechSafely();
+
+    const scoredAnswers = questions.map((q, idx) => {
+      const ansText = answers[idx] || "";
+      const isSkipped = ansText.trim().length === 0;
+      const score = isSkipped ? 0 : scoreAnswer(ansText, q);
+      const matchedKeywords = q.keywords.filter((kw) =>
+        ansText.toLowerCase().includes(kw.toLowerCase())
+      );
+      const missingKeywords = q.keywords.filter(
+        (kw) => !ansText.toLowerCase().includes(kw.toLowerCase())
+      );
+
+      return {
+        questionId: q.id,
+        question: q.question,
+        answer: ansText,
+        score,
+        skipped: isSkipped,
+        matchedKeywords,
+        missingKeywords,
+      };
+    });
+
+    const totalScore = Math.round(
+      scoredAnswers.reduce((sum, item) => sum + item.score, 0) /
+        Math.max(1, scoredAnswers.length)
+    );
+
+    const feedback = generateSessionFeedback(scoredAnswers, questions);
+
+    const sessionRecord = {
+      id: `sess-${Date.now()}`,
+      date: "Just now",
+      timestamp: Date.now(),
+      topic: selectedTopic,
+      difficulty: selectedDifficulty,
+      score: totalScore,
+      questionsCount: questions.length,
+      answers: scoredAnswers,
+      feedback,
+    };
+
+    addSession(sessionRecord);
+    setResultsData(sessionRecord);
+    setStage("results");
+  }, [answers, questions, selectedTopic, selectedDifficulty, addSession, stopSpeechSafely]);
+
+  // Single 1-second interval while interview active & not paused
   useEffect(() => {
     if (stage !== "interview" || isTimerPaused) return;
 
-    if (timeLeft <= 0) {
-      // Time is up for current question: auto advance
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [stage, isTimerPaused]);
+
+  // Auto-advance or finish when timer hits 0
+  useEffect(() => {
+    if (stage !== "interview" || isTimerPaused || timeLeft > 0) return;
+
+    const timeout = setTimeout(() => {
       if (currentIndex < questions.length - 1) {
         handleNextQuestion();
       } else {
         handleFinishInterview();
       }
-      return;
-    }
+    }, 0);
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => prev - 1);
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [stage, timeLeft, isTimerPaused, currentIndex, questions.length]);
+    return () => clearTimeout(timeout);
+  }, [stage, isTimerPaused, timeLeft, currentIndex, questions.length, handleNextQuestion, handleFinishInterview]);
 
   // Start Interview
   const handleStartInterview = () => {
@@ -124,38 +243,25 @@ export default function Interview() {
     }));
   };
 
-  // Toggle voice recognition
+  // Toggle voice recognition safely
   const toggleSpeech = () => {
     if (!recognitionRef.current) return;
     if (isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
+      stopSpeechSafely();
     } else {
       try {
         recognitionRef.current.start();
         setIsListening(true);
       } catch (err) {
-        console.error("Speech error", err);
+        console.warn("Speech start error", err);
+        setIsListening(false);
       }
-    }
-  };
-
-  // Next Question
-  const handleNextQuestion = () => {
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    }
-    const nextIdx = currentIndex + 1;
-    if (nextIdx < questions.length) {
-      setCurrentIndex(nextIdx);
-      setTimeLeft(questions[nextIdx].timeLimit || 180);
-      setShowHint(false);
     }
   };
 
   // Prev Question
   const handlePrevQuestion = () => {
+    stopSpeechSafely();
     if (currentIndex > 0) {
       const prevIdx = currentIndex - 1;
       setCurrentIndex(prevIdx);
@@ -175,61 +281,6 @@ export default function Interview() {
     } else {
       handleFinishInterview();
     }
-  };
-
-  // Finish and compute deterministic score
-  const handleFinishInterview = () => {
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    }
-
-    // Score every question deterministically
-    const scoredAnswers = questions.map((q, idx) => {
-      const ansText = answers[idx] || "";
-      const isSkipped = ansText.trim().length === 0;
-      const score = isSkipped ? 0 : scoreAnswer(ansText, q);
-      const matchedKeywords = q.keywords.filter((kw) =>
-        ansText.toLowerCase().includes(kw.toLowerCase())
-      );
-      const missingKeywords = q.keywords.filter(
-        (kw) => !ansText.toLowerCase().includes(kw.toLowerCase())
-      );
-
-      return {
-        questionId: q.id,
-        question: q.question,
-        answer: ansText,
-        score,
-        skipped: isSkipped,
-        matchedKeywords,
-        missingKeywords,
-      };
-    });
-
-    const totalScore = Math.round(
-      scoredAnswers.reduce((sum, item) => sum + item.score, 0) /
-        scoredAnswers.length
-    );
-
-    const feedback = generateSessionFeedback(scoredAnswers, questions);
-
-    const sessionRecord = {
-      id: `sess-${Date.now()}`,
-      date: "Just now",
-      timestamp: Date.now(),
-      topic: selectedTopic,
-      difficulty: selectedDifficulty,
-      score: totalScore,
-      questionsCount: questions.length,
-      answers: scoredAnswers,
-      feedback,
-    };
-
-    // Save to AppContext
-    addSession(sessionRecord);
-    setResultsData(sessionRecord);
-    setStage("results");
   };
 
   // Format seconds to MM:SS
@@ -278,7 +329,7 @@ export default function Interview() {
               </linearGradient>
             </defs>
           </svg>
-          <span className={styles.logoText}>PrepAI Interview</span>
+          <span className={styles.logoText}>PrepAI</span>
         </div>
 
         <button
@@ -294,7 +345,7 @@ export default function Interview() {
           }}
           type="button"
         >
-          ✕ Exit to Dashboard
+          ✕ Exit
         </button>
       </header>
 
@@ -599,7 +650,7 @@ export default function Interview() {
                     : "Practice Recommended — Key Concepts Missing"}
                 </h1>
                 <p className={styles.resultSub}>
-                  Candidate: <strong>{user?.name || "Akshay"}</strong> · Evaluated:{" "}
+                  Candidate: <strong>{user?.name || "Candidate"}</strong> · Evaluated:{" "}
                   {resultsData.date} · {resultsData.questionsCount} Questions
                 </p>
               </div>
